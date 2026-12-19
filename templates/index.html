@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WSD &amp; Lexical Relation Explorer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['Inter', 'Noto Sans Myanmar', 'Pyidaungsu', 'sans-serif'],
+      },
+      colors: {
+        ink: { 950: '#070b14', 900: '#0b1120', 800: '#101a2e', 700: '#182642' },
+      },
+      animation: {
+        'fade-up': 'fadeUp .45s ease both',
+        'pulse-slow': 'pulse 6s ease-in-out infinite',
+      },
+      keyframes: {
+        fadeUp: {
+          '0%': { opacity: 0, transform: 'translateY(14px)' },
+          '100%': { opacity: 1, transform: 'translateY(0)' },
+        },
+      },
+    },
+  },
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html { scroll-behavior: smooth; }
+  body { background: #070b14; }
+  .glass {
+    background: linear-gradient(160deg, rgba(24,38,66,.55), rgba(11,17,32,.75));
+    border: 1px solid rgba(148,163,184,.12);
+    backdrop-filter: blur(14px);
+  }
+  .blob {
+    position: fixed; border-radius: 9999px; filter: blur(110px);
+    opacity: .35; pointer-events: none; z-index: -1;
+  }
+  .chip { transition: transform .15s ease, background .15s ease, border-color .15s ease; cursor: pointer; }
+  .chip:hover { transform: translateY(-1px); background: rgba(56,189,248,.16); border-color: rgba(56,189,248,.5); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details[open] .chev { transform: rotate(90deg); }
+  .chev { transition: transform .2s ease; }
+  .sense-item { transition: border-color .15s ease, background .15s ease; cursor: pointer; }
+  .sense-item:hover { background: rgba(56,189,248,.07); }
+  .sense-item.active { border-color: rgba(56,189,248,.6); background: rgba(56,189,248,.10); }
+  .skel { animation: shimmer 1.4s ease-in-out infinite; }
+  @keyframes shimmer { 0%,100% { opacity:.4 } 50% { opacity:.9 } }
+</style>
+</head>
+<body class="min-h-screen text-slate-100 font-sans antialiased">
+
+<!-- ambient background -->
+<div class="blob w-[520px] h-[520px] bg-cyan-500/60 -top-40 -left-40"></div>
+<div class="blob w-[460px] h-[460px] bg-violet-600/50 top-1/3 -right-40"></div>
+<div class="blob w-[380px] h-[380px] bg-rose-500/40 bottom-0 left-1/4"></div>
+
+<!-- nav -->
+<header class="sticky top-0 z-40 border-b border-slate-800/80 bg-ink-950/80 backdrop-blur">
+  <div class="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-violet-500 grid place-items-center text-ink-950 font-extrabold text-lg shadow-lg shadow-cyan-500/20">W</div>
+      <div>
+        <div class="font-bold tracking-tight leading-tight">WSD Explorer</div>
+        <div class="text-[11px] text-slate-400 leading-tight" data-i18n="tagline">Bilingual WordNet Lexical Relations</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span class="hidden sm:inline text-[11px] px-2 py-1 rounded-full border border-slate-700 text-slate-400">NLTK · WordNet 3.1</span>
+      <div class="flex rounded-full border border-slate-700 overflow-hidden text-xs font-semibold">
+        <button id="langEn" class="px-3.5 py-1.5 transition">EN</button>
+        <button id="langMm" class="px-3.5 py-1.5 transition">မြန်မာ</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-5 pb-24">
+
+  <!-- hero -->
+  <section class="pt-14 pb-10 text-center animate-fade-up">
+    <div class="inline-flex items-center gap-2 text-[11px] font-semibold tracking-widest uppercase text-cyan-300/90 border border-cyan-400/30 bg-cyan-400/10 rounded-full px-4 py-1.5 mb-6" data-i18n="badge">
+      Word Sense Disambiguation · WordNet
+    </div>
+    <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight">
+      <span class="bg-gradient-to-r from-cyan-300 via-sky-400 to-violet-400 bg-clip-text text-transparent" data-i18n="heroTitle">Explore every sense of a word</span>
+    </h1>
+    <p class="mt-4 text-slate-400 max-w-2xl mx-auto text-sm sm:text-base" data-i18n="heroSub">
+      Type an English word to disambiguate its senses and walk the WordNet graph — hypernyms, hyponyms, meronyms, antonyms and more.
+    </p>
+
+    <!-- mode toggle -->
+    <div class="mt-8 inline-flex rounded-xl border border-slate-700/80 overflow-hidden text-xs font-semibold bg-ink-900/70">
+      <button id="modeWord" class="px-4 py-2 transition" data-i18n="modeWord">Word</button>
+      <button id="modeSentence" class="px-4 py-2 transition" data-i18n="modeSentence">Sentence</button>
+    </div>
+
+    <!-- search -->
+    <div class="relative max-w-xl mx-auto mt-3">
+      <div class="flex items-center gap-2 glass rounded-2xl p-2 shadow-2xl shadow-cyan-500/10 focus-within:border-cyan-400/50 transition">
+        <svg class="w-5 h-5 ml-3 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3" stroke-linecap="round"/></svg>
+        <input id="searchInput" type="text" autocomplete="off" spellcheck="false"
+               class="flex-1 bg-transparent outline-none placeholder:text-slate-500 text-sm sm:text-base py-2.5"
+               data-i18n-ph="searchPh" placeholder="Type a word… e.g. bank, run, cell">
+        <button id="searchBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-500 text-ink-950 font-bold text-sm hover:opacity-90 active:scale-95 transition" data-i18n="searchBtn">Explore</button>
+      </div>
+      <div id="suggestBox" class="absolute left-0 right-0 mt-2 glass rounded-xl overflow-hidden hidden text-left z-30"></div>
+    </div>
+
+    <div id="exampleChips" class="mt-5 flex flex-wrap justify-center gap-2 text-xs"></div>
+  </section>
+
+  <!-- loading skeleton -->
+  <section id="loading" class="hidden">
+    <div class="grid lg:grid-cols-[320px_1fr] gap-5">
+      <div class="space-y-3"><div class="skel h-20 rounded-2xl bg-ink-800"></div><div class="skel h-20 rounded-2xl bg-ink-800"></div><div class="skel h-20 rounded-2xl bg-ink-800"></div></div>
+      <div class="skel h-96 rounded-2xl bg-ink-800"></div>
+    </div>
+  </section>
+
+  <!-- empty / error states -->
+  <section id="notice" class="hidden text-center py-16">
+    <div id="noticeText" class="text-slate-400"></div>
+  </section>
+
+  <!-- results -->
+  <section id="results" class="hidden">
+    <div id="summary" class="mb-5"></div>
+    <div class="grid lg:grid-cols-[320px_1fr] gap-5 items-start">
+      <aside id="senseList" class="glass rounded-2xl p-3 space-y-2 max-h-[75vh] overflow-y-auto lg:sticky lg:top-20"></aside>
+      <div id="senseDetail" class="space-y-5 min-w-0"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="border-t border-slate-800/70 py-6 text-center text-xs text-slate-500">
+  <span data-i18n="footer">Built with Flask · NLTK WordNet · Tailwind CSS — Data Linguistics project</span>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
